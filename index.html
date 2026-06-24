@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="referrer" content="no-referrer"/>
+  <title>reCAPTCHA Token Generator v2</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d1117;
+      color: #c9d1d9;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-size: 14px;
+    }
+
+    .card {
+      background: #161b22;
+      border: 1px solid #21262d;
+      border-radius: 12px;
+      padding: 24px;
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #21262d;
+    }
+    .card-header h1 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #e6edf3;
+    }
+    .pill {
+      margin-left: auto;
+      font-size: 0.65rem;
+      font-weight: 500;
+      color: #8b949e;
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 99px;
+      padding: 2px 9px;
+      letter-spacing: 0.04em;
+    }
+
+    /* ── CSP warning banner ────────────────────────────────── */
+    .csp-warn {
+      background: #2d1700;
+      border: 1px solid #6e3a00;
+      color: #f0883e;
+      padding: 12px 14px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+    .csp-warn strong { color: #ffb86c; display: block; margin-bottom: 4px; }
+    .csp-warn code   { background: #1c1100; padding: 1px 5px; border-radius: 3px; font-size: 0.72rem; }
+    .csp-warn.hidden { display: none; }
+
+    /* ── JSON paste box ────────────────────────────────────── */
+    .json-paste {
+      background: #0d1117;
+      border: 1px dashed #30363d;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+      transition: border-color 0.15s;
+    }
+    .json-paste:focus-within { border-color: #58a6ff; border-style: solid; }
+    .json-paste-label {
+      font-size: 0.7rem;
+      color: #8b949e;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .json-paste-label .hint { color: #484f58; font-style: italic; }
+    .json-paste textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: #79c0ff;
+      font-family: 'SFMono-Regular', monospace;
+      font-size: 0.72rem;
+      resize: none;
+      height: 60px;
+      line-height: 1.5;
+    }
+    .json-paste textarea:focus { outline: none; }
+    .json-paste textarea::placeholder { color: #30363d; }
+
+    /* ── divider ────────────────────────────────────────────── */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 12px 0 14px;
+      color: #484f58;
+      font-size: 0.7rem;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: #21262d;
+    }
+
+    /* ── form fields ────────────────────────────────────────── */
+    label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: #8b949e;
+      margin-bottom: 5px;
+      letter-spacing: 0.02em;
+    }
+    label .req { color: #f0883e; }
+    label .opt { color: #484f58; font-weight: 400; }
+
+    input, select {
+      width: 100%;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #c9d1d9;
+      padding: 8px 11px;
+      font-size: 0.82rem;
+      font-family: inherit;
+      transition: border-color 0.15s;
+      margin-bottom: 12px;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: #58a6ff;
+      box-shadow: 0 0 0 3px rgba(88,166,255,.08);
+    }
+    input::placeholder { color: #30363d; }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .field-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    .co-readout {
+      font-size: 0.7rem;
+      color: #484f58;
+      font-family: monospace;
+      margin: -8px 0 12px;
+      padding: 6px 9px;
+      background: #0d1117;
+      border-radius: 4px;
+      min-height: 24px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .co-readout .label { color: #6e7681; }
+    .co-readout .val   { color: #79c0ff; }
+
+    /* ── alerts ─────────────────────────────────────────────── */
+    .error {
+      font-size: 0.78rem;
+      color: #f85149;
+      padding: 8px 12px;
+      background: #2d0f0f;
+      border: 1px solid #5a1a1a;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+    .error.hidden { display: none; }
+
+    /* ── buttons ────────────────────────────────────────────── */
+    .btn-primary {
+      width: 100%;
+      background: #238636;
+      border: 1px solid rgba(240,246,252,.1);
+      color: #fff;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover { background: #2ea043; }
+    .btn-secondary {
+      background: #21262d;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: #30363d; }
+
+    /* ── captcha phase ──────────────────────────────────────── */
+    .captcha-section { text-align: center; padding: 8px 0; }
+    .captcha-meta {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .tag {
+      font-family: monospace;
+      font-size: 0.68rem;
+      background: #0d1117;
+      border: 1px solid #21262d;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+    .tag .k { color: #6e7681; }
+    .tag .v { color: #79c0ff; }
+    .tag.origin .v { color: #3fb950; }
+
+    .recaptcha-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 8px;
+      min-height: 78px;
+    }
+    .spinner-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 78px;
+    }
+    .spinner {
+      width: 24px; height: 24px;
+      border: 2px solid #21262d;
+      border-top-color: #58a6ff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .captcha-hint {
+      font-size: 0.73rem;
+      color: #484f58;
+      margin-top: 12px;
+    }
+
+    /* ── token phase ────────────────────────────────────────── */
+    .token-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 7px;
+    }
+    .field-name { font-size: 0.7rem; font-family: monospace; color: #484f58; }
+    .countdown {
+      font-family: monospace;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #3fb950;
+    }
+    .countdown.warn    { color: #f0883e; }
+    .countdown.expired { color: #f85149; }
+
+    textarea#token-out {
+      width: 100%;
+      background: #0d1117;
+      border: 1px solid #21262d;
+      border-radius: 6px;
+      color: #79c0ff;
+      font-family: 'SFMono-Regular', monospace;
+      font-size: 0.68rem;
+      line-height: 1.6;
+      padding: 11px 12px;
+      resize: none;
+      height: 108px;
+      word-break: break-all;
+      margin-bottom: 12px;
+    }
+    textarea#token-out:focus { outline: none; }
+
+    .action-row { display: flex; gap: 8px; }
+    .btn-copy {
+      flex: 1;
+      background: #0f2d1a;
+      border: 1px solid #238636;
+      color: #3fb950;
+      padding: 9px;
+      border-radius: 6px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-copy:hover { background: #172d1a; }
+    .btn-copy.done  { background: #0f2d1a; color: #56d364; border-color: #56d364; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <div class="card-header">
+    <span style="font-size:1.1rem">🔐</span>
+    <h1>reCAPTCHA Token Generator</h1>
+    <span class="pill" id="type-pill">v2</span>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       CSP WARNING (auto-detected)
+  ══════════════════════════════════════════ -->
+  <div class="csp-warn hidden" id="csp-warn">
+    <strong>⚠ CSP block detected</strong>
+    Host này (<code id="csp-host"></code>) chặn frame từ <code>google.com</code>.
+    Mở file local (<code>file://</code>) hoặc deploy lên GitHub Pages / Cloudflare Pages / Netlify.
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       Phase 1 — Config
+  ══════════════════════════════════════════ -->
+  <div id="ph-config">
+    <div id="err" class="error hidden"></div>
+
+    <!-- JSON paste shortcut -->
+    <div class="json-paste">
+      <div class="json-paste-label">
+        <span>📋 PASTE JSON</span>
+        <span class="hint">(từ rcg-extract.js)</span>
+      </div>
+      <textarea id="json-paste"
+        placeholder='{"sitekey":"...","pageURL":"...","co":"...","version":"..."}'
+        spellcheck="false"
+        oninput="onJsonPaste()"></textarea>
+    </div>
+
+    <div class="divider">hoặc nhập tay</div>
+
+    <label>SITEKEY <span class="req">*</span></label>
+    <input id="inp-sitekey" type="text"
+      placeholder="6LcXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+      spellcheck="false" autocomplete="off"
+      oninput="onFieldChange()"/>
+
+    <label>PAGE URL / ORIGIN <span class="req">*</span></label>
+    <input id="inp-url" type="text"
+      placeholder="https://bocaodientu.dkkd.gov.vn"
+      spellcheck="false" autocomplete="off"
+      oninput="onFieldChange(); previewCo()"/>
+
+    <div class="co-readout" id="co-readout">
+      <span class="label">co</span> = <span class="val" id="co-val">—</span>
+    </div>
+
+    <label>CO OVERRIDE <span class="opt">(nếu muốn dùng trực tiếp giá trị co= đã encode sẵn)</span></label>
+    <input id="inp-co-override" type="text"
+      placeholder="aHR0cHM6Ly9..." spellcheck="false" autocomplete="off"/>
+
+    <div class="field-row-3">
+      <div>
+        <label>TYPE</label>
+        <select id="inp-type">
+          <option value="v2">v2</option>
+          <option value="enterprise">enterprise</option>
+          <option value="invisible">invisible</option>
+        </select>
+      </div>
+      <div>
+        <label>SIZE</label>
+        <select id="inp-size">
+          <option value="normal">normal</option>
+          <option value="compact">compact</option>
+          <option value="invisible">invisible</option>
+        </select>
+      </div>
+      <div>
+        <label>THEME</label>
+        <select id="inp-theme">
+          <option value="light">light</option>
+          <option value="dark">dark</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div>
+        <label>LANGUAGE</label>
+        <select id="inp-lang">
+          <option value="vi">vi — Tiếng Việt</option>
+          <option value="en">en — English</option>
+          <option value="zh-CN">zh — 中文</option>
+          <option value="ja">ja — 日本語</option>
+        </select>
+      </div>
+      <div>
+        <label>VERSION <span class="opt">(auto)</span></label>
+        <input id="inp-version" type="text" placeholder="auto" spellcheck="false"/>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="startCaptcha()">Render CAPTCHA →</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       Phase 2 — Captcha widget
+  ══════════════════════════════════════════ -->
+  <div id="ph-captcha" class="captcha-section hidden">
+    <div class="captcha-meta" id="captcha-meta"></div>
+    <div id="loading-wrap" class="spinner-wrap"><div class="spinner"></div></div>
+    <div class="recaptcha-wrap hidden" id="widget-wrap">
+      <div id="recaptcha-widget"></div>
+    </div>
+    <div class="captcha-hint" id="captcha-hint">Đang tải reCAPTCHA...</div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       Phase 3 — Token display
+  ══════════════════════════════════════════ -->
+  <div id="ph-token" class="hidden">
+    <div class="token-meta">
+      <span class="field-name" id="token-field-name">g-recaptcha-response</span>
+      <span class="countdown" id="countdown">2:00</span>
+    </div>
+    <textarea id="token-out" readonly></textarea>
+    <div class="action-row">
+      <button class="btn-copy" id="btn-copy" onclick="copyToken()">📋 &nbsp;Copy Token</button>
+      <button class="btn-secondary" onclick="resetTool()">↺</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let timerRef = null;
+  let patched  = false;
+
+  // ── CSP violation listener ────────────────────────────────────
+  document.addEventListener('securitypolicyviolation', e => {
+    if (e.blockedURI?.includes('google.com') ||
+        e.blockedURI?.includes('gstatic.com')) {
+      $('csp-host').textContent = location.host || 'this host';
+      $('csp-warn').classList.remove('hidden');
+      console.warn('[rCG] CSP blocked:', e.blockedURI, 'directive:', e.violatedDirective);
+    }
+  });
+
+  // ── helpers ───────────────────────────────────────────────────
+  function buildCo(origin) {
+    return btoa(origin)
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=/g, '.');
+  }
+
+  function showErr(msg) { $('err').textContent = '⚠ ' + msg; $('err').classList.remove('hidden'); }
+  function hideErr()    { $('err').classList.add('hidden'); }
+
+  // ── JSON paste handler ────────────────────────────────────────
+  function onJsonPaste() {
+    const raw = $('json-paste').value.trim();
+    if (!raw) return;
+    try {
+      const j = JSON.parse(raw);
+      if (j.sitekey) $('inp-sitekey').value = j.sitekey;
+      if (j.pageURL) $('inp-url').value     = j.pageURL;
+      if (j.co)      $('inp-co-override').value = j.co;
+      if (j.version) $('inp-version').value = j.version;
+      if (j.size)    $('inp-size').value    = j.size;
+      if (j.type)    $('inp-type').value    = j.type;
+      if (j.theme)   $('inp-theme').value   = j.theme;
+      if (j.lang)    $('inp-lang').value    = j.lang;
+      previewCo();
+      hideErr();
+    } catch (_) {
+      // not valid JSON yet — ignore
+    }
+  }
+
+  function onFieldChange() {
+    // Clear JSON paste if user starts editing fields manually
+    if (document.activeElement && document.activeElement.id !== 'json-paste') {
+      // keep, do nothing — let them coexist
+    }
+  }
+
+  function previewCo() {
+    const override = $('inp-co-override').value.trim();
+    if (override) {
+      $('co-val').textContent = override + '  (override)';
+      return;
+    }
+    const raw = $('inp-url').value.trim();
+    if (!raw) { $('co-val').textContent = '—'; return; }
+    try {
+      const origin = new URL(raw).origin;
+      $('co-val').textContent = buildCo(origin);
+    } catch {
+      $('co-val').textContent = '⚠ URL không hợp lệ';
+    }
+  }
+
+  // Restore form after reload
+  window.addEventListener('DOMContentLoaded', () => {
+    const restored = sessionStorage.getItem('_rcg_state');
+    if (restored) {
+      try {
+        const s = JSON.parse(restored);
+        if (s.sitekey)  $('inp-sitekey').value     = s.sitekey;
+        if (s.pageURL)  $('inp-url').value         = s.pageURL;
+        if (s.co)       $('inp-co-override').value = s.co;
+        if (s.version)  $('inp-version').value     = s.version;
+        if (s.size)     $('inp-size').value        = s.size;
+        if (s.type)     $('inp-type').value        = s.type;
+        if (s.theme)    $('inp-theme').value       = s.theme;
+        if (s.lang)     $('inp-lang').value        = s.lang;
+        previewCo();
+      } catch {}
+      sessionStorage.removeItem('_rcg_state');
+    }
+  });
+
+  // ─────────────────────────────────────────────────────────────
+  //  Phase 1 → 2 :  Render CAPTCHA
+  // ─────────────────────────────────────────────────────────────
+  function startCaptcha() {
+    const cfg = {
+      sitekey   : $('inp-sitekey').value.trim(),
+      pageURL   : $('inp-url').value.trim(),
+      coOverride: $('inp-co-override').value.trim(),
+      version   : $('inp-version').value.trim(),
+      size      : $('inp-size').value,
+      theme     : $('inp-theme').value,
+      lang      : $('inp-lang').value,
+      type      : $('inp-type').value,
+    };
+
+    if (!cfg.sitekey)            return showErr('Nhập sitekey');
+    if (!cfg.pageURL && !cfg.coOverride)
+      return showErr('Nhập Page URL hoặc co= override');
+
+    // Decide co value: explicit override wins, else compute from pageURL
+    let co, origin;
+    if (cfg.coOverride) {
+      co = cfg.coOverride;
+      try { origin = atob(co.replace(/-/g,'+').replace(/_/g,'/').replace(/\./g,'=')); }
+      catch { origin = '(co override)'; }
+    } else {
+      try { origin = new URL(cfg.pageURL).origin; }
+      catch { return showErr('Page URL không hợp lệ'); }
+      co = buildCo(origin);
+    }
+
+    hideErr();
+
+    // Install iframe.src monkey-patch BEFORE loading recaptcha JS
+    if (!patched) {
+      patched = true;
+
+      const isAnchor = src =>
+        typeof src === 'string'
+          && /\/recaptcha\/(api2|enterprise)\/anchor/.test(src);
+
+      const patchSrc = src => {
+        if (!isAnchor(src)) return src;
+        try {
+          const u = new URL(src);
+          // Always override co — đây là điểm mấu chốt
+          u.searchParams.set('co', co);
+          // Optional: override v if user provided
+          if (cfg.version) u.searchParams.set('v', cfg.version);
+          return u.toString();
+        } catch { return src; }
+      };
+
+      const origDescriptor = Object.getOwnPropertyDescriptor(
+        HTMLIFrameElement.prototype, 'src'
+      );
+      Object.defineProperty(HTMLIFrameElement.prototype, 'src', {
+        set(v) { origDescriptor.set.call(this, patchSrc(v)); },
+        get()  { return origDescriptor.get.call(this); },
+        configurable: true,
+      });
+      const origSetAttr = HTMLIFrameElement.prototype.setAttribute;
+      HTMLIFrameElement.prototype.setAttribute = function(name, val) {
+        origSetAttr.call(this, name, name === 'src' ? patchSrc(val) : val);
+      };
+
+      console.log('[rCG] iframe.src patched. co =', co);
+    }
+
+    // ── Render captcha UI ─────────────────────────────────────
+    $('ph-config').classList.add('hidden');
+    $('ph-captcha').classList.remove('hidden');
+    $('type-pill').textContent = cfg.type;
+
+    $('captcha-meta').innerHTML = `
+      <span class="tag origin"><span class="k">origin</span> = <span class="v">${origin}</span></span>
+      <span class="tag"><span class="k">k</span> = <span class="v">${cfg.sitekey.slice(0,12)}…</span></span>
+      <span class="tag"><span class="k">size</span> = <span class="v">${cfg.size}</span></span>
+    `;
+
+    // Save state in case of accidental reload
+    sessionStorage.setItem('_rcg_state', JSON.stringify({
+      sitekey: cfg.sitekey, pageURL: cfg.pageURL, co: cfg.coOverride,
+      version: cfg.version, size: cfg.size, type: cfg.type,
+      theme: cfg.theme, lang: cfg.lang,
+    }));
+
+    // ── Load recaptcha JS ─────────────────────────────────────
+    window._rcgCfg = cfg;
+
+    window.onReCaptchaLoad = () => {
+      $('loading-wrap').classList.add('hidden');
+      $('widget-wrap').classList.remove('hidden');
+      $('captcha-hint').textContent = 'Hoàn thành xác minh bên trên';
+
+      const api = cfg.type === 'enterprise'
+        ? window.grecaptcha?.enterprise
+        : window.grecaptcha;
+
+      if (!api?.render) {
+        $('captcha-hint').textContent = '❌ grecaptcha API không khả dụng';
+        return;
+      }
+
+      try {
+        api.render('recaptcha-widget', {
+          sitekey            : cfg.sitekey,
+          theme              : cfg.theme,
+          size               : cfg.size,
+          callback           : onSolved,
+          'expired-callback' : () => {
+            $('captcha-hint').textContent = '⏰ Hết hạn — vui lòng giải lại';
+            try { api.reset(); } catch {}
+          },
+          'error-callback'   : () => {
+            $('captcha-hint').textContent = '❌ reCAPTCHA error';
+          },
+        });
+
+        // For invisible: trigger execute
+        if (cfg.size === 'invisible') {
+          setTimeout(() => { try { api.execute(); } catch (e) { console.warn(e); } }, 200);
+        }
+      } catch (e) {
+        $('captcha-hint').textContent = '❌ render failed: ' + e.message;
+        console.error(e);
+      }
+    };
+
+    const scriptURL = cfg.type === 'enterprise'
+      ? `https://www.google.com/recaptcha/enterprise.js?hl=${cfg.lang}&onload=onReCaptchaLoad&render=explicit`
+      : `https://www.google.com/recaptcha/api.js?hl=${cfg.lang}&onload=onReCaptchaLoad&render=explicit`;
+
+    const s = document.createElement('script');
+    s.src     = scriptURL;
+    s.async   = true;
+    s.referrerPolicy = 'no-referrer';
+    s.onerror = () => {
+      $('captcha-hint').textContent = '❌ Không load được recaptcha JS — kiểm tra CSP/network';
+      $('csp-host').textContent = location.host || 'host này';
+      $('csp-warn').classList.remove('hidden');
+    };
+    document.head.appendChild(s);
+  }
+
+  // ─────────────────────────────────────────────────────────────
+  //  Phase 2 → 3 :  Show token
+  // ─────────────────────────────────────────────────────────────
+  function onSolved(token) {
+    $('ph-captcha').classList.add('hidden');
+    $('ph-token').classList.remove('hidden');
+    $('token-out').value = token;
+
+    const type = window._rcgCfg?.type;
+    $('token-field-name').textContent = type === 'enterprise'
+      ? 'g-recaptcha-response (enterprise)'
+      : 'g-recaptcha-response';
+
+    // Auto-copy
+    navigator.clipboard.writeText(token).catch(() => {});
+
+    // 2-minute countdown (reCAPTCHA token lifetime)
+    let remaining = 120;
+    clearInterval(timerRef);
+    timerRef = setInterval(() => {
+      remaining--;
+      const m = Math.floor(remaining / 60);
+      const s = String(remaining % 60).padStart(2, '0');
+      const el = $('countdown');
+      el.textContent = `${m}:${s}`;
+      el.className   = remaining > 60 ? 'countdown'
+                     : remaining > 20 ? 'countdown warn'
+                     : 'countdown expired';
+      if (remaining <= 0) {
+        clearInterval(timerRef);
+        el.textContent = 'Hết hạn';
+      }
+    }, 1000);
+  }
+
+  function copyToken() {
+    navigator.clipboard.writeText($('token-out').value).then(() => {
+      const btn = $('btn-copy');
+      btn.textContent = '✅  Copied!';
+      btn.classList.add('done');
+      setTimeout(() => {
+        btn.innerHTML = '📋 &nbsp;Copy Token';
+        btn.classList.remove('done');
+      }, 2000);
+    });
+  }
+
+  function resetTool() {
+    clearInterval(timerRef);
+    location.reload();   // recaptcha global state cần reload mới sạch
+  }
+</script>
+</body>
+</html>
