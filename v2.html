@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>reCAPTCHA Token Generator v3 (Enhanced)</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0d1117;
+      color: #c9d1d9;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-size: 14px;
+    }
+
+    .card {
+      background: #161b22;
+      border: 1px solid #21262d;
+      border-radius: 12px;
+      padding: 24px;
+      width: 100%;
+      max-width: 540px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #21262d;
+    }
+    .card-header h1 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #e6edf3;
+    }
+    .pill {
+      margin-left: auto;
+      font-size: 0.65rem;
+      font-weight: 500;
+      color: #8b949e;
+      background: #21262d;
+      border: 1px solid #30363d;
+      border-radius: 99px;
+      padding: 2px 9px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 500;
+      color: #8b949e;
+      margin-bottom: 5px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 6px;
+      color: #c9d1d9;
+      padding: 8px 11px;
+      font-size: 0.82rem;
+      font-family: inherit;
+      transition: border-color 0.15s;
+      margin-bottom: 12px;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: #58a6ff;
+      box-shadow: 0 0 0 3px rgba(88,166,255,.08);
+    }
+
+    .error {
+      background: #2d0f0f;
+      border: 1px solid #5a1a1a;
+      color: #f85149;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+    .error.hidden { display: none; }
+
+    .warn {
+      background: #2d1700;
+      border: 1px solid #6e3a00;
+      color: #f0883e;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      margin-bottom: 12px;
+      line-height: 1.5;
+    }
+    .warn.hidden { display: none; }
+
+    .btn-primary {
+      width: 100%;
+      background: #238636;
+      border: 1px solid rgba(240,246,252,.1);
+      color: #fff;
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: #2ea043; }
+
+    .btn-secondary {
+      background: #21262d;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { background: #30363d; }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ── Captcha phase ────────────────────── */
+    .captcha-section { text-align: center; padding: 8px 0; }
+
+    .spinner {
+      width: 24px; height: 24px;
+      border: 2px solid #21262d;
+      border-top-color: #58a6ff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      margin: 30px auto;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .recaptcha-wrap {
+      display: flex;
+      justify-content: center;
+      min-height: 78px;
+      margin-bottom: 8px;
+    }
+
+    .captcha-hint {
+      font-size: 0.73rem;
+      color: #484f58;
+      margin-top: 12px;
+    }
+
+    /* ── Token phase ────────────────────── */
+    .token-meta {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 7px;
+      font-size: 0.7rem;
+      color: #8b949e;
+    }
+
+    .countdown {
+      font-family: monospace;
+      font-weight: 600;
+      color: #3fb950;
+    }
+    .countdown.warn    { color: #f0883e; }
+    .countdown.expired { color: #f85149; }
+
+    textarea#token-out {
+      width: 100%;
+      background: #0d1117;
+      border: 1px solid #21262d;
+      border-radius: 6px;
+      color: #79c0ff;
+      font-family: 'SFMono-Regular', monospace;
+      font-size: 0.68rem;
+      line-height: 1.6;
+      padding: 11px 12px;
+      resize: none;
+      height: 100px;
+      word-break: break-all;
+      margin-bottom: 12px;
+    }
+
+    .action-row { display: flex; gap: 8px; }
+    .btn-copy {
+      flex: 1;
+      background: #0f2d1a;
+      border: 1px solid #238636;
+      color: #3fb950;
+      padding: 9px;
+      border-radius: 6px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-copy:hover { background: #172d1a; }
+
+    .divider {
+      text-align: center;
+      margin: 14px 0;
+      font-size: 0.7rem;
+      color: #484f58;
+    }
+    .divider::before {
+      content: '';
+      display: block;
+      height: 1px;
+      background: #21262d;
+      margin-bottom: 10px;
+    }
+
+    .debug-box {
+      background: #0d1117;
+      border: 1px dashed #30363d;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 12px;
+      font-size: 0.7rem;
+      font-family: monospace;
+      color: #79c0ff;
+      max-height: 120px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+    .debug-label {
+      font-size: 0.7rem;
+      color: #8b949e;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+
+  <div class="card-header">
+    <span style="font-size:1.1rem">🔐</span>
+    <h1>reCAPTCHA Token Generator</h1>
+    <span class="pill">v3</span>
+  </div>
+
+  <!-- Phase 1: Config -->
+  <div id="ph-config">
+    <div id="err-config" class="error hidden"></div>
+    <div id="warn-config" class="warn hidden"></div>
+
+    <label>SITEKEY <span style="color:#f85149">*</span></label>
+    <input id="inp-sitekey" type="text" placeholder="6Lc..." spellcheck="false" autocomplete="off"/>
+
+    <label>CO (base64url của origin) <span style="color:#f85149">*</span></label>
+    <input id="inp-co" type="text" placeholder="aHR0cHM6Ly9..." spellcheck="false" autocomplete="off"/>
+
+    <label>VERSION <span style="color:#8b949e">(optional)</span></label>
+    <input id="inp-version" type="text" placeholder="auto" spellcheck="false"/>
+
+    <div class="field-row">
+      <div>
+        <label>LANGUAGE</label>
+        <select id="inp-lang">
+          <option value="vi">Tiếng Việt</option>
+          <option value="en">English</option>
+          <option value="zh-CN">中文</option>
+          <option value="ja">日本語</option>
+        </select>
+      </div>
+      <div>
+        <label>SIZE</label>
+        <select id="inp-size">
+          <option value="normal">normal</option>
+          <option value="compact">compact</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="startCaptcha()">Render CAPTCHA →</button>
+
+    <div class="divider">Debug</div>
+
+    <label>Hoặc paste JSON từ rcg-extract.js:</label>
+    <textarea id="json-paste" style="height:60px"
+      placeholder='{"sitekey":"...","co":"...","version":"..."}'
+      spellcheck="false"
+      oninput="onJsonPaste()"></textarea>
+  </div>
+
+  <!-- Phase 2: Captcha Widget -->
+  <div id="ph-captcha" class="captcha-section hidden">
+    <div id="err-captcha" class="error hidden"></div>
+
+    <div class="debug-label">iframe src (verify trước khi submit):</div>
+    <div class="debug-box" id="debug-iframe-url">loading...</div>
+
+    <div class="spinner" id="spinner"></div>
+    <div class="recaptcha-wrap hidden" id="widget-wrap">
+      <div id="recaptcha-widget"></div>
+    </div>
+    <div class="captcha-hint" id="captcha-hint">Đang tải reCAPTCHA...</div>
+  </div>
+
+  <!-- Phase 3: Token -->
+  <div id="ph-token" class="hidden">
+    <div class="token-meta">
+      <span>g-recaptcha-response</span>
+      <span class="countdown" id="countdown">2:00</span>
+    </div>
+    <textarea id="token-out" readonly></textarea>
+    <div class="action-row">
+      <button class="btn-copy" onclick="copyToken()">📋 Copy Token</button>
+      <button class="btn-secondary" onclick="resetTool()">↺</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let timerRef = null;
+  let iframeSrcLog = [];
+
+  function showErr(msg) { $('err-config').textContent = '❌ ' + msg; $('err-config').classList.remove('hidden'); }
+  function hideErr() { $('err-config').classList.add('hidden'); }
+  function showWarn(msg) { $('warn-config').textContent = '⚠ ' + msg; $('warn-config').classList.remove('hidden'); }
+  function hideWarn() { $('warn-config').classList.add('hidden'); }
+
+  function onJsonPaste() {
+    const raw = $('json-paste').value.trim();
+    if (!raw) return;
+    try {
+      const j = JSON.parse(raw);
+      if (j.sitekey) $('inp-sitekey').value = j.sitekey;
+      if (j.co) $('inp-co').value = j.co;
+      if (j.version) $('inp-version').value = j.version;
+      if (j.size) $('inp-size').value = j.size;
+      if (j.lang) $('inp-lang').value = j.lang;
+      hideErr();
+    } catch (_) {}
+  }
+
+  function startCaptcha() {
+    const cfg = {
+      sitekey: $('inp-sitekey').value.trim(),
+      co: $('inp-co').value.trim(),
+      version: $('inp-version').value.trim(),
+      lang: $('inp-lang').value,
+      size: $('inp-size').value,
+    };
+
+    if (!cfg.sitekey) return showErr('Nhập sitekey');
+    if (!cfg.co) return showErr('Nhập co=');
+
+    hideErr();
+    hideWarn();
+
+    // Validate sitekey format
+    if (!/^[a-zA-Z0-9_-]{40}$/.test(cfg.sitekey)) {
+      showWarn('Sitekey format có vẻ sai (nên 40 ký tự), nhưng cứ thử tiếp...');
+    }
+
+    // Build iframe URL manually (không dựa vào monkey-patch)
+    const buildAnchorUrl = (sk, co, ver, lang) => {
+      const params = new URLSearchParams({
+        ar: '1',
+        k: sk,
+        co: co,
+        hl: lang,
+        size: cfg.size,
+      });
+      if (ver) params.set('v', ver);
+      return `https://www.google.com/recaptcha/api2/anchor?${params}`;
+    };
+
+    const iframeUrl = buildAnchorUrl(cfg.sitekey, cfg.co, cfg.version, cfg.lang);
+
+    // Show URL in debug box for manual verification
+    $('ph-config').classList.add('hidden');
+    $('ph-captcha').classList.remove('hidden');
+    $('debug-iframe-url').textContent = iframeUrl;
+    iframeSrcLog = [iframeUrl];
+
+    console.log('[rCG] Anchor iframe URL:', iframeUrl);
+
+    // Patch fetch/XHR để log mọi request Google gửi đi
+    const origFetch = window.fetch;
+    window.fetch = async function(...args) {
+      const url = args[0];
+      if (typeof url === 'string' && url.includes('google.com')) {
+        console.log('[rCG] Fetch:', url.slice(0, 100));
+      }
+      return origFetch.apply(this, args);
+    };
+
+    // Load reCAPTCHA
+    window._rcgCfg = cfg;
+
+    window.onReCaptchaLoad = () => {
+      $('spinner').style.display = 'none';
+      $('widget-wrap').classList.remove('hidden');
+      $('captcha-hint').textContent = 'Hoàn thành xác minh bên trên';
+
+      try {
+        grecaptcha.render('recaptcha-widget', {
+          sitekey: cfg.sitekey,
+          size: cfg.size,
+          theme: 'light',
+          callback: onSolved,
+          'expired-callback': () => {
+            $('captcha-hint').textContent = '⏰ Hết hạn — thử lại';
+            grecaptcha.reset();
+          },
+          'error-callback': () => {
+            $('captcha-hint').textContent = '❌ Lỗi reCAPTCHA';
+            logErr('reCAPTCHA error callback triggered');
+          },
+        });
+      } catch (e) {
+        $('captcha-hint').textContent = '❌ render() failed: ' + e.message;
+        console.error('[rCG] render error:', e);
+      }
+    };
+
+    const s = document.createElement('script');
+    s.src = `https://www.google.com/recaptcha/api.js?hl=${cfg.lang}&onload=onReCaptchaLoad&render=explicit`;
+    s.onerror = () => {
+      logErr('reCAPTCHA script load failed — kiểm tra internet/CSP');
+    };
+    document.head.appendChild(s);
+  }
+
+  function logErr(msg) {
+    const el = $('err-captcha');
+    el.classList.remove('hidden');
+    el.textContent = '❌ ' + msg;
+    console.error('[rCG]', msg);
+  }
+
+  function onSolved(token) {
+    clearInterval(timerRef);
+    $('ph-captcha').classList.add('hidden');
+    $('ph-token').classList.remove('hidden');
+    $('token-out').value = token;
+
+    navigator.clipboard.writeText(token).catch(() => {});
+
+    let remaining = 120;
+    timerRef = setInterval(() => {
+      remaining--;
+      const m = Math.floor(remaining / 60);
+      const s = String(remaining % 60).padStart(2, '0');
+      const el = $('countdown');
+      el.textContent = `${m}:${s}`;
+      el.className = remaining > 60 ? 'countdown'
+                   : remaining > 20 ? 'countdown warn'
+                   : 'countdown expired';
+      if (remaining <= 0) { clearInterval(timerRef); el.textContent = 'Hết hạn'; }
+    }, 1000);
+  }
+
+  function copyToken() {
+    navigator.clipboard.writeText($('token-out').value).then(() => {
+      const btn = $('btn-copy');
+      btn.textContent = '✅  Copied!';
+      setTimeout(() => {
+        btn.textContent = '📋 Copy Token';
+      }, 2000);
+    });
+  }
+
+  function resetTool() {
+    clearInterval(timerRef);
+    location.reload();
+  }
+</script>
+</body>
+</html>
