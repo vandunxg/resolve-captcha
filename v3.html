@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Worker Dashboard - reCAPTCHA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+</head>
+<body class="bg-zinc-950 text-white p-8">
+  <div class="max-w-xl mx-auto">
+    <h1 class="text-2xl font-bold mb-6">Worker - Giải reCAPTCHA</h1>
+
+    <!-- Form nhập task -->
+    <div class="bg-zinc-900 p-6 rounded-2xl mb-6">
+      <div class="grid grid-cols-1 gap-4">
+        <div>
+          <label class="text-sm text-zinc-400">Sitekey</label>
+          <input id="sitekey" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-4 py-3 mt-1"
+                 value="6Le-wvkSVVABCPBMRTvw0Q4Muexq1bi0DJwx_mJ-">
+        </div>
+        <div>
+          <label class="text-sm text-zinc-400">Page URL</label>
+          <input id="pageurl" type="text" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-4 py-3 mt-1"
+                 value="https://www.google.com/recaptcha/api2/demo">
+        </div>
+      </div>
+
+      <button onclick="renderCaptcha()" 
+              class="mt-4 w-full bg-emerald-600 hover:bg-emerald-500 py-3 rounded-2xl font-semibold">
+        Render CAPTCHA
+      </button>
+    </div>
+
+    <!-- reCAPTCHA Widget -->
+    <div id="captcha-container" class="bg-zinc-900 p-6 rounded-2xl min-h-[120px] flex items-center justify-center">
+      <div class="text-zinc-500 text-sm">Nhấn "Render CAPTCHA" để hiển thị</div>
+    </div>
+
+    <!-- Token -->
+    <div id="token-section" class="hidden mt-6">
+      <div class="text-sm text-zinc-400 mb-2">Token đã giải:</div>
+      <textarea id="token" class="w-full bg-zinc-950 border border-zinc-700 rounded-2xl p-4 font-mono text-sm" rows="4" readonly></textarea>
+      
+      <div class="flex gap-3 mt-3">
+        <button onclick="copyToken()" class="flex-1 bg-emerald-600 py-3 rounded-2xl font-semibold">Copy Token</button>
+        <button onclick="resetAll()" class="px-6 bg-zinc-800 rounded-2xl">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentSitekey = '';
+
+    function renderCaptcha() {
+      const sitekey = document.getElementById('sitekey').value.trim();
+      const pageurl = document.getElementById('pageurl').value.trim();
+      
+      if (!sitekey) {
+        alert("Vui lòng nhập sitekey");
+        return;
+      }
+      
+      currentSitekey = sitekey;
+      
+      const container = document.getElementById('captcha-container');
+      container.innerHTML = `<div id="recaptcha-widget"></div>`;
+      document.getElementById('token-section').classList.add('hidden');
+
+      try {
+        grecaptcha.render('recaptcha-widget', {
+          sitekey: sitekey,
+          theme: 'dark',
+          callback: function(token) {
+            showToken(token);
+          }
+        });
+      } catch (e) {
+        container.innerHTML = `<div class="text-red-400">Lỗi render: ${e.message}</div>`;
+      }
+    }
+
+    function showToken(token) {
+      document.getElementById('token-section').classList.remove('hidden');
+      document.getElementById('token').value = token;
+    }
+
+    function copyToken() {
+      const token = document.getElementById('token').value;
+      navigator.clipboard.writeText(token);
+      alert("Đã copy token!");
+    }
+
+    function resetAll() {
+      location.reload();
+    }
+  </script>
+</body>
+</html>
